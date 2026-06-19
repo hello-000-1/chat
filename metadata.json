@@ -1,0 +1,6 @@
+{
+  "name": "Analizador de Videos Flask",
+  "description": "Aplicación web en Flask y yt-dlp para analizar y extraer metadata de videos de YouTube, TikTok y Facebook con guías detalladas de Kali Linux.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

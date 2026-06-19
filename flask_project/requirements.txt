@@ -1,0 +1,4 @@
+flask>=3.0.0
+yt-dlp>=2024.3.10
+# Opcional pero altamente recomendado para descargar certificados SSL correctos en Python
+certifi>=2024.2.2

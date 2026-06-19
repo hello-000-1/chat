@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS Video Analyzer - FastAPI & yt-dlp</title>
+    <!-- Favicon de carga -->
+    <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3257/3257259.png" type="image/x-icon">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons de alta fidelidad -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Estilo estático principal de FastAPI -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="dark-mode">
+
+    <!-- Navbar Header -->
+    <header class="app-header">
+        <div class="header-container container">
+            <div class="logo-wrapper">
+                <i data-lucide="play-circle" class="logo-icon text-accent"></i>
+                <div class="logo-text">
+                    <h1>Video<span>Analyzer</span></h1>
+                    <span class="sub">FastAPI & Docker Engine</span>
+                </div>
+            </div>
+            <div class="theme-toggle" id="themeBtn" title="Alternar color">
+                <i data-lucide="sun" id="themeIcon"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        
+        <!-- Sección de búsqueda interactiva -->
+        <section class="card input-card">
+            <h2 class="section-title">
+                <i data-lucide="link"></i> Analizar Enlace de Video
+            </h2>
+            <p class="section-desc">Inserta el enlace del video (YouTube, TikTok, Facebook) para realizar un escaneo en directo y obtener el desglose técnico de formatos.</p>
+            
+            <form id="analyzeForm" class="analyze-form">
+                <div class="input-group">
+                    <div class="input-icon-wrapper">
+                        <i data-lucide="video" class="input-icon"></i>
+                    </div>
+                    <input 
+                        type="url" 
+                        id="videoUrl" 
+                        placeholder="Pega tu enlace aquí (ej: https://www.youtube.com/watch?v=...)" 
+                        required 
+                        autocomplete="off"
+                        class="form-input"
+                    >
+                    <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                        <span class="btn-text">Escanear</span>
+                        <i data-lucide="search" class="btn-icon"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div class="supported-platforms">
+                <span class="support-title">Soporte integrado:</span>
+                <span class="badge badge-yt"><i data-lucide="youtube" class="badge-icon"></i> YouTube</span>
+                <span class="badge badge-tiktok"><i class="badge-icon">🎵</i> TikTok</span>
+                <span class="badge badge-fb"><i data-lucide="facebook" class="badge-icon"></i> Facebook</span>
+            </div>
+            
+            <!-- Indicador dinámico de progreso simulado asíncrono -->
+            <div id="loaderArea" class="loader-area hidden">
+                <div class="loader-header">
+                    <span class="loader-status" id="loaderStatus">Extrayendo información técnica...</span>
+                    <span class="loader-percent" id="loaderPercent">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progressBar"></div>
+                </div>
+                <div class="loader-subtext">Este proceso no descarga el video en el servidor; solo consulta cabeceras a través de yt-dlp.</div>
+            </div>
+        </section>
+
+        <!-- Tarjeta de alerta de error -->
+        <section id="errorCard" class="card error-card hidden">
+            <div class="error-content">
+                <i data-lucide="alert-circle" class="error-icon"></i>
+                <div class="error-texts">
+                    <h3>Atención</h3>
+                    <p id="errorMsg">No se ha podido procesar el enlace. Por favor, revisa que la URL sea pública y pertenezca a una plataforma soportada.</p>
+                </div>
+            </div>
+            <button class="btn-close" id="closeErrorBtn">&times;</button>
+        </section>
+
+        <!-- Área de visualización de resultados -->
+        <section id="resultArea" class="hidden">
+            <div class="result-grid">
+                
+                <!-- Columna Izquierda: Tarjeta de Metadata -->
+                <article class="card result-details-card">
+                    <div class="badge-platform-wrapper">
+                        <span class="badge-platform" id="vPlatform">YouTube</span>
+                    </div>
+                    
+                    <div class="video-preview-wrapper">
+                        <img id="vThumbnail" src="" alt="Miniatura" class="video-thumbnail">
+                        <div class="video-duration-overlay" id="vDuration">00:00</div>
+                    </div>
+
+                    <div class="video-main-info">
+                        <h3 id="vTitle" class="video-title">Cargando...</h3>
+                        <div class="metadata-meta-row">
+                            <span class="author-meta">
+                                <i data-lucide="user"></i> <strong id="vAuthor">-</strong>
+                            </span>
+                            <span class="date-meta">
+                                <i data-lucide="calendar"></i> <span id="vDate">-</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="video-stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Vistas:</span>
+                            <span class="stat-value" id="vViews">-</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Likes:</span>
+                            <span class="stat-value" id="vLikes">-</span>
+                        </div>
+                    </div>
+
+                    <div class="video-description-box">
+                        <h4>Resumen de contenido:</h4>
+                        <p id="vDescription">Sin descripción para este enlace.</p>
+                    </div>
+                </article>
+
+                <!-- Columna Derecha: Formatos y Resoluciones de Descarga -->
+                <article class="card result-formats-card">
+                    <div class="formats-header">
+                        <h3 class="section-title">
+                            <i data-lucide="download-cloud"></i> Resoluciones de Video y Audio
+                        </h3>
+                        <p class="section-desc">Selecciona el formato y haz clic para abrir o guardar en el navegador:</p>
+                    </div>
+
+                    <div class="formats-table-container">
+                        <table class="formats-table">
+                            <thead>
+                                <tr>
+                                    <th>Calidad</th>
+                                    <th>Multiplexado</th>
+                                    <th>Peso Est.</th>
+                                    <th>Formato</th>
+                                    <th>Enlace Directo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="formatsTableBody">
+                                <!-- Llenado dinámico en script.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- Documentación interactiva para despliegue en Render -->
+        <section class="card render-guide-card">
+            <h2 class="section-title">
+                <i data-lucide="cloud"></i> Guía de Publicación en Render & Docker
+            </h2>
+            <p class="section-desc">Sigue estos pasos detallados para subir el analizador SaaS a tu propia cuenta de Render en 5 minutos.</p>
+            
+            <div class="bash-tabs">
+                <button class="bash-tab active" onclick="switchGuideTab(event, 'git-push')">1. Preparar Git</button>
+                <button class="bash-tab" onclick="switchGuideTab(event, 'render-deploy')">2. Crear Servicio</button>
+                <button class="bash-tab" onclick="switchGuideTab(event, 'test-render')">3. Comprobación</button>
+            </div>
+
+            <div class="guide-tab-content active" id="git-push">
+                <p class="bash-guide">Inicializa un repositorio de Git en la carpeta del proyecto y haz un push hacia GitHub o GitLab:</p>
+                <div class="code-block-wrapper">
+                    <pre><code class="language-bash"># Inicializar proyecto
+git init
+
+# Agregar todos los archivos estructurados
+git add .
+git commit -m "feat: Video Analyzer con FastAPI y Docker"
+
+# Vincular con tu repositorio vacío en GitHub e iniciar la subida
+git branch -M main
+git remote add origin https://github.com/TU_USUARIO/TU_REPOS_ANALYSER.git
+git push -u origin main</code></pre>
+                    <button class="btn-copy" onclick="copyGuideCode(this)"><i data-lucide="copy"></i> Copiar</button>
+                </div>
+            </div>
+
+            <div class="guide-tab-content" id="render-deploy">
+                <p class="bash-guide">Para configurar Render, la mejor y más sólida opción de despliegue es a través de <strong>Docker</strong>, puesto que asegura que <code>ffmpeg</code> esté disponible nativamente en el entorno Unix:</p>
+                <ol style="margin-left: 1.5rem; margin-bottom: 1rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.5rem; color: var(--text-secondary-dark);">
+                    <li>1. Inicia sesión en tu panel de control de <strong>Render.com</strong>.</li>
+                    <li>2. Haz clic en <strong>New +</strong> y selecciona <strong>Web Service</strong>.</li>
+                    <li>3. Vincula tu cuenta de GitHub y selecciona el repositorio <code>TU_REPOS_ANALYSER</code>.</li>
+                    <li>4. En la configuración:
+                        <ul style="margin-left: 1rem; list-style-type: circle; margin-top: 0.25rem;">
+                            <li><strong>Runtime:</strong> Selecciona <strong>Docker</strong> (Detectará el Dockerfile automáticamente).</li>
+                            <li><strong>Region:</strong> Elige la más cercana a tus usuarios (ej: Oregon o Frankfurt).</li>
+                            <li><strong>Instance Type:</strong> Elige el plan con <strong>Free tier</strong>.</li>
+                        </ul>
+                    </li>
+                    <li>5. Haz clic en <strong>Advanced</strong> y agrega la variable de entorno <code>PORT</code> con valor <code>8000</code>.</li>
+                    <li>6. Finalmente, haz clic en <strong>Create Web Service</strong> para lanzar la compilación.</li>
+                </ol>
+            </div>
+
+            <div class="guide-tab-content" id="test-render">
+                <p class="bash-guide">Render te proporcionará una URL pública y gratuita con certificado SSL automático (ej: <code>https://video-analyzer-xyz.onrender.com</code>). Puedes validar que esté funcionando consultando el estado de salud rápido:</p>
+                <div class="code-block-wrapper">
+                    <pre><code class="language-bash"># Comprobar estado de salud en tu nueva URL de Render
+curl https://tu-video-analyzer.onrender.com/api/health</code></pre>
+                    <button class="btn-copy" onclick="copyGuideCode(this)"><i data-lucide="copy"></i> Copiar</button>
+                </div>
+                <div class="alert-info">
+                    <i data-lucide="info"></i>
+                    <span><strong>Nota de uso de contenedores gratuitos:</strong> En las cuentas "Free Tier" de Render, los servicios web se duermen tras 15 minutos sin peticiones. La primera consulta puede tardar de 30 a 50 segundos en despertar el contenedor.</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div class="container footer-content">
+            <p>&copy; 2026 VideoAnalyzer. Desarrollado con FastAPI, Docker y yt-dlp. Todo listo para despliegues masivos.</p>
+            <p class="notice">Fines estrictamente académicos y auditoría personal. Respeta las directivas y copyright de los repositorios de contenido.</p>
+        </div>
+    </footer>
+
+    <!-- Script estático principal del proyecto FastAPI -->
+    <script src="/static/script.js"></script>
+    <script>
+        // Inicializar iconos de Lucide al cargar la pagina en Jinja2
+        document.addEventListener("DOMContentLoaded", () => {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>

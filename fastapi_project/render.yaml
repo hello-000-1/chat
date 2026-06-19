@@ -1,0 +1,18 @@
+# Render Blueprint Specification File for VideoAnalyzer SaaS
+services:
+  - type: web
+    name: video-analyzer-saas
+    plan: free
+    # Usamos docker para asegurar la presencia nativa y actualizada de ffmpeg
+    env: docker
+    dockerContext: .
+    dockerfilePath: Dockerfile
+    # Escucha en el puerto dinámico de Render
+    envVars:
+      - key: PORT
+        value: 8000
+      - key: PYTHON_VERSION
+        value: 3.11.2
+    # Configuración de salud pública (opcional para mantener vivo el contenedor)
+    healthCheckPath: /api/health
+    numInstances: 1

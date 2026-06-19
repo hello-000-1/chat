@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de Videos Premium - Flask & yt-dlp</title>
+    <!-- Favicon -->
+    <link rel="shortcut icon" href="https://cdn-icons-png.flaticon.com/512/3257/3257259.png" type="image/x-icon">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons (mediante CDN optimizado para interfaz fluida, con fallback offline si no hay red) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Estilo personalizado principal -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-mode">
+
+    <!-- Navegación superior -->
+    <header class="app-header">
+        <div class="header-container container">
+            <div class="logo-wrapper">
+                <i data-lucide="play-circle" class="logo-icon text-accent"></i>
+                <div class="logo-text">
+                    <h1>Video<span>Analyzer</span></h1>
+                    <span class="sub">Flask & yt-dlp Engine</span>
+                </div>
+            </div>
+            <div class="theme-toggle" id="themeBtn" title="Cambiar tema">
+                <i data-lucide="sun" id="themeIcon"></i>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="container">
+        
+        <!-- Tarjeta de entrada URL -->
+        <section class="card input-card">
+            <h2 class="section-title">
+                <i data-lucide="link-2"></i> Analizar Enlace de Video
+            </h2>
+            <p class="section-desc">Pega la URL de tu video favorito de YouTube, TikTok o Facebook para extraer su metadata técnica de manera segura.</p>
+            
+            <form id="analyzeForm" class="analyze-form">
+                <div class="input-group">
+                    <div class="input-icon-wrapper">
+                        <i data-lucide="video" class="input-icon"></i>
+                    </div>
+                    <input 
+                        type="url" 
+                        id="videoUrl" 
+                        placeholder="https://www.youtube.com/watch?v=... , tiktok.com o facebook.com" 
+                        required 
+                        autocomplete="off"
+                        class="form-input"
+                    >
+                    <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                        <span class="btn-text">Analizar</span>
+                        <i data-lucide="arrow-right" class="btn-icon"></i>
+                    </button>
+                </div>
+            </form>
+
+            <div class="supported-platforms">
+                <span class="support-title">Plataformas Soportadas:</span>
+                <span class="badge badge-yt"><i data-lucide="youtube" class="badge-icon"></i> YouTube</span>
+                <span class="badge badge-tiktok"><i class="badge-icon">🎵</i> TikTok</span>
+                <span class="badge badge-fb"><i data-lucide="facebook" class="badge-icon"></i> Facebook</span>
+            </div>
+            
+            <!-- Barra de progreso e indicador de carga -->
+            <div id="loaderArea" class="loader-area hidden">
+                <div class="loader-header">
+                    <span class="loader-status" id="loaderStatus">Iniciando análisis profundo...</span>
+                    <span class="loader-percent" id="loaderPercent">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progressBar"></div>
+                </div>
+                <div class="loader-subtext">Contactando con los extractores de yt-dlp. Esto puede demorar unos segundos.</div>
+            </div>
+        </section>
+
+        <!-- Mensaje de Error -->
+        <section id="errorCard" class="card error-card hidden">
+            <div class="error-content">
+                <i data-lucide="alert-triangle" class="error-icon"></i>
+                <div class="error-texts">
+                    <h3>Error de Análisis</h3>
+                    <p id="errorMsg">No se pudo procesar la URL. Asegúrate de que el enlace sea válido y esté accesible de forma pública.</p>
+                </div>
+            </div>
+            <button class="btn-close" id="closeErrorBtn">&times;</button>
+        </section>
+
+        <!-- Resultados de video (Oculto inicialmente) -->
+        <section id="resultArea" class="hidden">
+            <div class="result-grid">
+                
+                <!-- Tarjeta de Detalles e Info -->
+                <article class="card result-details-card">
+                    <div class="badge-platform-wrapper">
+                        <span class="badge-platform" id="vPlatform">YouTube</span>
+                    </div>
+                    
+                    <div class="video-preview-wrapper">
+                        <img id="vThumbnail" src="" alt="Miniatura del video" class="video-thumbnail" onerror="this.src='https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=500';">
+                        <div class="video-duration-overlay" id="vDuration">00:00</div>
+                    </div>
+
+                    <div class="video-main-info">
+                        <h3 id="vTitle" class="video-title">Título del Video</h3>
+                        <div class="metadata-meta-row">
+                            <span class="author-meta">
+                                <i data-lucide="user"></i> <strong id="vAuthor">Autor</strong>
+                            </span>
+                            <span class="date-meta">
+                                <i data-lucide="calendar"></i> <span id="vDate">01/01/2026</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="video-stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Vistas:</span>
+                            <span class="stat-value" id="vViews">-</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Me gusta:</span>
+                            <span class="stat-value" id="vLikes">-</span>
+                        </div>
+                    </div>
+
+                    <div class="video-description-box">
+                        <h4>Descripción breve:</h4>
+                        <p id="vDescription">Sin descripción para este video.</p>
+                    </div>
+                </article>
+
+                <!-- Tarjeta de Formatos y Enlaces -->
+                <article class="card result-formats-card">
+                    <div class="formats-header">
+                        <h3 class="section-title">
+                            <i data-lucide="download-cloud"></i> Resoluciones y Formatos
+                        </h3>
+                        <p class="section-desc">Formatos de audio y video detectados por el motor yt-dlp:</p>
+                    </div>
+
+                    <div class="formats-table-container">
+                        <table class="formats-table">
+                            <thead>
+                                <tr>
+                                    <th>Resolución / Calidad</th>
+                                    <th>Tipo</th>
+                                    <th>Tamaño Est.</th>
+                                    <th>Formato</th>
+                                    <th>Enlace</th>
+                                </tr>
+                            </thead>
+                            <tbody id="formatsTableBody">
+                                <!-- Filas dinámicas mediante script.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- Sección de comandos e instrucciones Kali Linux -->
+        <section class="card kali-instructions-card">
+            <h2 class="section-title">
+                <i data-lucide="terminal"></i> Guía Completa de Instalación en Kali Linux
+            </h2>
+            <p class="section-desc">Instrucciones listas para implementar esta aplicación localmente en entornos de pruebas de desarrollo o distribuciones Kali Linux.</p>
+            
+            <div class="bash-tabs">
+                <button class="bash-tab active" onclick="switchBashTab(event, 'kali-deps')">1. Dependencias Base</button>
+                <button class="bash-tab" onclick="switchBashTab(event, 'pip-install')">2. Entorno Python</button>
+                <button class="bash-tab" onclick="switchBashTab(event, 'run-flask')">3. Ejecutar Servidor</button>
+            </div>
+
+            <div class="bash-tab-content active" id="kali-deps">
+                <p class="bash-guide">Primero, actualiza tus repositorios de Kali Linux e instala las librerías del sistema, incluyendo <code>ffmpeg</code> (esencial para que <code>yt-dlp</code> procese video y audio adecuadamente):</p>
+                <div class="code-block-wrapper">
+                    <pre><code class="language-bash"># Actualizar sistema
+sudo apt update && sudo apt upgrade -y
+
+# Instalar Python, gestor de paquetes pip, entorno virtual y ffmpeg
+sudo apt install python3 python3-pip python3-venv ffmpeg -y</code></pre>
+                    <button class="btn-copy" onclick="copyCode(this)"><i data-lucide="copy"></i> Copiar</button>
+                </div>
+            </div>
+
+            <div class="bash-tab-content" id="pip-install">
+                <p class="bash-guide">Crea un Entorno Virtual (Recomendado en interfaces Linux modernas para evitar conflictos de sistema) e instala las dependencias de Python:</p>
+                <div class="code-block-wrapper">
+                    <pre><code class="language-bash"># Crear directorio del proyecto y entrar
+mkdir analizador-video && cd analizador-video
+
+# Clonar/crear tus archivos en la carpeta: (app.py, templates/, static/)
+# Crear entorno virtual estable
+python3 -m venv venv
+
+# Activar el entorno virtual en Bash
+source venv/bin/activate
+
+# Instalar dependencias especificadas en requirements.txt
+pip install -r requirements.txt</code></pre>
+                    <button class="btn-copy" onclick="copyCode(this)"><i data-lucide="copy"></i> Copiar</button>
+                </div>
+            </div>
+
+            <div class="bash-tab-content" id="run-flask">
+                <p class="bash-guide">Inicia la aplicación de desarrollo en Flask. La consola te indicará el host para entrar desde el navegador:</p>
+                <div class="code-block-wrapper">
+                    <pre><code class="language-bash"># Asegúrate de tener el entorno activo (venv)
+python3 app.py</code></pre>
+                    <button class="btn-copy" onclick="copyCode(this)"><i data-lucide="copy"></i> Copiar</button>
+                </div>
+                <div class="alert-info">
+                    <i data-lucide="info"></i>
+                    <span><strong>Nota de Seguridad:</strong> El servidor iniciará en <code>http://127.0.0.1:5000</code>. En Kali, no ejecutes la aplicación de cara al público general como usuario "root" en producción; utiliza siempre un usuario estándar.</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div class="container footer-content">
+            <p>&copy; 2026 VideoAnalyzer. Desarrollado con ❤️ para uso educativo y personal.</p>
+            <p class="notice">Uso ético y responsable: Procesa solo videos sobre los cuales tengas permiso legal de visualización o derechos de autor.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts de funcionamiento -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script>
+        // Inicializar iconos de Lucide al cargar la pagina en Flask
+        document.addEventListener("DOMContentLoaded", () => {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>
