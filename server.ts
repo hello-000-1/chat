@@ -134,10 +134,11 @@ async function startServer() {
   // Servir la aplicación de React integrada (Vite)
   if (process.env.NODE_ENV === 'production') {
     // Servir estáticos compilados en producción
-    app.use(express.static(path.join(__dirname, 'dist')));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(__dirname, 'dist', 'index.html'));
-    });
+app.use(express.static(__dirname));
+
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
   } else {
     // En desarrollo, configurar el middleware de Vite de forma asíncrona dentro del método
     const { createServer: createViteServer } = await import('vite');
